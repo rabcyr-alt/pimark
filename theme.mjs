@@ -19,7 +19,18 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { getCapabilities } from "@earendil-works/pi-tui";
 import chalk from "chalk";
-import { highlight, supportsLanguage } from "./highlight.mjs";
+
+// highlight.js (~260ms to import) is loaded lazily. mdcat calls
+// preloadHighlight() before render() ONLY when the document contains a
+// fenced code block, so documents with no code skip the cost entirely.
+// getMarkdownTheme() captures the loaded module in a closure; its
+// highlightCode callback runs synchronously inside pi-tui's sync render().
+let highlightMod = null;
+
+export async function preloadHighlight() {
+  if (!highlightMod) highlightMod = await import("./highlight.mjs");
+  return highlightMod;
+}
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -315,6 +326,13 @@ export function getMarkdownTheme(theme) {
     underline: (text) => theme.underline(text),
     strikethrough: (text) => chalk.strikethrough(text),
     highlightCode: (code, lang) => {
+      // highlight.js is lazy-loaded; if it wasn't preloaded (no fenced code
+      // block detected, or preload failed), fall back to plain coloring
+      // instead of crashing. The sync renderer can't await a load here.
+      if (!highlightMod) {
+        return code.split("\n").map((line) => theme.fg("mdCodeBlock", line));
+      }
+      const { highlight, supportsLanguage } = highlightMod;
       const validLang = lang && supportsLanguage(lang) ? lang : undefined;
       if (!validLang) {
         return code.split("\n").map((line) => theme.fg("mdCodeBlock", line));

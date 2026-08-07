@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 process.env.FORCE_COLOR = process.env.FORCE_COLOR ?? "3";
 
 const { Markdown } = await import("@earendil-works/pi-tui");
-const { createTheme, getMarkdownTheme, getDefaultTheme } = await import("./theme.mjs");
+const { createTheme, getMarkdownTheme, getDefaultTheme, preloadHighlight } = await import("./theme.mjs");
 
 // --- Arg parsing ----------------------------------------------------------
 const opts = { theme: null, width: process.stdout.columns || 80, pad: 0, noPager: false };
@@ -75,6 +75,14 @@ if (files.length > 0) {
 // paddingX = left/right padding; paddingY = top/bottom blank lines.
 // pi itself renders messages with paddingX=1; a full-width viewer defaults
 // to 0 (override with --pad) so content can use the whole terminal width.
+//
+// highlight.js is lazy-loaded: only preload it when the document actually
+// contains a fenced code block, so plain-text docs skip its ~260ms cost.
+// The renderer's highlightCode callback is synchronous, so it must be ready
+// before render() runs.
+if (/^[ \t]*(`{3,}|~{3,})/m.test(text)) {
+  await preloadHighlight();
+}
 const md = new Markdown(text, opts.pad, 0, mdTheme);
 const out = md.render(opts.width).join("\n");
 
