@@ -185,10 +185,20 @@ theme.mjs (minus hljs)      0.20 s   (chalk, pi-tui getCapabilities, color utils
 ```
 
 `typebox` is gone entirely. The remaining costs are highlight.js (262ms),
-pi-tui+marked (197ms), and theme.mjs/chalk (203ms). highlight.js is now the
-dominant cost; lazy-loading it (only when a code block is actually rendered)
-would cut ~260ms from documents with no fenced code — a future optimization,
-not done yet. `node_modules` went from 18 packages to 5.
+pi-tui+marked (197ms), and theme.mjs/chalk (203ms). highlight.js was the
+dominant cost, so it is now **lazy-loaded**: pimark preloads it via
+`preloadHighlight()` only when the document contains a fenced code block, so
+plain-text documents skip its ~260ms entirely. (The pi-tui renderer's
+`highlightCode` callback is synchronous, so the module must be loaded before
+`render()` runs rather than on demand inside the callback; a null-guard falls
+back to plain coloring if preload didn't happen.) `node_modules` went from 18
+packages to 5.
+
+Current end-to-end startup:
+```
+doc with no code blocks   ~0.47 s   (highlight.js skipped)
+doc with code blocks      ~0.80 s   (highlight.js loaded)
+```
 
 ---
 

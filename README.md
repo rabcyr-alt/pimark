@@ -1,4 +1,4 @@
-# pimark (prototype)
+# pimark
 
 Render markdown in the terminal using **pi's exact renderer** — same `Markdown`
 component, same theme function, same syntax highlighter — not a reimplementation.
@@ -58,8 +58,31 @@ Options:
 - The theme/highlight code is a frozen snapshot of pi-coding-agent 0.83.0.
   Re-syncing it is manual but mechanical — see `COUPLING.md` §7 for the diff
   procedure and the startup canary that catches drift.
-- highlight.js is loaded eagerly (~260ms of startup). Lazy-loading it only when
-  a fenced code block is rendered would speed up plain-text documents; not
-  done yet.
 - No remote fetching / image rendering (pi-tui supports kitty images, but this
   viewer doesn't wire them up beyond what `Markdown` already does).
+
+## License & provenance
+
+pimark is MIT licensed — see [LICENSE](LICENSE).
+
+The following files are **derived from** [`pi-coding-agent`](https://github.com/earendil-works/pi)
+(MIT, Copyright (c) Mario Zechner), copied from version 0.83.0 and modified
+(typebox schema validation and global theme state dropped — see
+`COUPLING.md` §3). The upstream MIT copyright and permission notice are
+retained for this code:
+
+| File | pi-coding-agent source (0.83.0) |
+| ---- | ------------------------------- |
+| `theme.mjs` | `dist/modes/interactive/theme/theme.js` (color utilities, `Theme`, `createTheme`, `buildCliHighlightTheme`, `getMarkdownTheme`, `getDefaultTheme`) |
+| `highlight.mjs` | `dist/utils/syntax-highlight.js` + `dist/utils/html.js` (`decodeHtmlEntityAt`) |
+| `theme-dark.json` | `dist/modes/interactive/theme/dark.json` |
+| `theme-light.json` | `dist/modes/interactive/theme/light.json` |
+
+Runtime dependencies (not copied — imported as packages, under their own
+licenses):
+
+| Dependency | License |
+| ---------- | ------- |
+| `@earendil-works/pi-tui` | MIT (Mario Zechner) |
+| `highlight.js` | BSD-3-Clause |
+| `chalk` | MIT |
