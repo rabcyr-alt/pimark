@@ -101,11 +101,18 @@ const out = md.render(opts.width).join("\n");
 // --- Output --------------------------------------------------------------
 const usePager = !opts.noPager && process.stdout.isTTY;
 if (usePager) {
-  // -R raw ANSI, -F quit if one screen, -X don't clear on exit
-  const less = spawn("less", ["-RFX"], { stdio: ["pipe", "inherit", "inherit"] });
-  less.stdin.write(out);
-  less.stdin.end();
-  less.on("exit", (code) => process.exit(code ?? 0));
+  // Honor $PAGER if set (split on whitespace into command + args); fall back
+  // to less -RFX (raw ANSI, quit if one screen, don't clear on exit).
+  const pagerCmd = process.env.PAGER && process.env.PAGER.trim();
+  const pagerArgs = pagerCmd ? pagerCmd.split(/\s+/).filter(Boolean) : ["less", "-RFX"];
+  const pager = spawn(pagerArgs[0], pagerArgs.slice(1), { stdio: ["pipe", "inherit", "inherit"] });
+  pager.on("error", () => {
+    // Pager binary missing or failed to spawn — fall back to direct stdout.
+    process.stdout.write(out + (out.endsWith("\n") ? "" : "\n"));
+  });
+  pager.stdin.write(out);
+  pager.stdin.end();
+  pager.on("exit", (code) => process.exit(code ?? 0));
 } else {
   process.stdout.write(out + (out.endsWith("\n") ? "" : "\n"));
 }
