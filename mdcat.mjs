@@ -61,9 +61,21 @@ if (missing.length) {
 }
 
 // --- Read input ----------------------------------------------------------
+function readMarkdownFile(filePath) {
+  try {
+    return readFileSync(filePath, "utf-8");
+  } catch (err) {
+    const reason = err.code === "ENOENT" ? "No such file or directory"
+      : err.code === "EISDIR" ? "Is a directory"
+      : err.message;
+    console.error(`mdcat: ${filePath}: ${reason}`);
+    process.exit(1);
+  }
+}
+
 let text;
 if (files.length > 0) {
-  text = files.map((f) => readFileSync(f, "utf-8")).join("\n\n");
+  text = files.map(readMarkdownFile).join("\n\n");
 } else if (!process.stdin.isTTY) {
   text = await readStdin();
 } else {
