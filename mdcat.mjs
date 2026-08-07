@@ -1,18 +1,14 @@
 #!/usr/bin/env node
-// mdcat — render markdown using pi's exact renderer (prototype)
+// mdcat — render markdown using pi's exact renderer
 //
 // Reuses:
 //   - `Markdown` from @earendil-works/pi-tui (public export) — the renderer
 //     that owns the structure pi uses: box-drawing tables, fenced-code
 //     borders, `│ ` blockquote borders, ANSI-aware wrapping, OSC 8 links.
-//   - pi-coding-agent's theme module — `getMarkdownTheme()` + the syntax
-//     highlighter are already wired together there, so we get byte-identical
-//     colors and code highlighting too.
-//
-// The theme module is an internal path (not in pi-coding-agent's `exports`),
-// so we resolve the installed package root from its main entry and import the
-// file directly via a file:// URL. See README.md for why this is prototype
-// coupling and how to harden it.
+//   - local theme.mjs / highlight.mjs — extracted from pi-coding-agent's
+//     theme module so mdcat gets byte-identical colors + code highlighting
+//     WITHOUT importing pi-coding-agent (which dragged in typebox etc.).
+//     See COUPLING.md for the contract and upgrade procedure.
 
 import { spawn } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -24,12 +20,7 @@ import { readFileSync } from "node:fs";
 process.env.FORCE_COLOR = process.env.FORCE_COLOR ?? "3";
 
 const { Markdown } = await import("@earendil-works/pi-tui");
-
-// --- Resolve pi-coding-agent's internal theme module ----------------------
-const pkgMain = import.meta.resolve("@earendil-works/pi-coding-agent");
-const pkgRoot = new URL("../", pkgMain); // dist/index.js -> package root
-const themeUrl = new URL("dist/modes/interactive/theme/theme.js", pkgRoot);
-const { initTheme, getMarkdownTheme, getDefaultTheme } = await import(themeUrl.href);
+const { createTheme, getMarkdownTheme, getDefaultTheme } = await import("./theme.mjs");
 
 // --- Arg parsing ----------------------------------------------------------
 const opts = { theme: null, width: process.stdout.columns || 80, pad: 0, noPager: false };
@@ -48,12 +39,26 @@ for (let i = 2; i < process.argv.length; i++) {
 // --- Theme ---------------------------------------------------------------
 // Auto-detect light/dark from the terminal, unless overridden.
 const themeName = opts.theme ?? getDefaultTheme();
+let theme;
 try {
-  initTheme(themeName);
+  theme = createTheme(themeName);
 } catch {
-  try { initTheme("dark"); } catch { /* fall back to default text styling */ }
+  theme = createTheme("dark");
 }
-const mdTheme = getMarkdownTheme();
+const mdTheme = getMarkdownTheme(theme);
+
+// Canary: assert the theme object has every field the Markdown renderer reads
+// (COUPLING.md §7). Turns silent drift into a fast, loud error.
+const REQUIRED = [
+  "heading", "link", "linkUrl", "code", "codeBlock", "codeBlockBorder",
+  "quote", "quoteBorder", "hr", "listBullet", "bold", "italic",
+  "underline", "strikethrough", "highlightCode",
+];
+const missing = REQUIRED.filter((k) => typeof mdTheme[k] !== "function");
+if (missing.length) {
+  console.error(`mdcat: theme missing fields: ${missing.join(", ")} — see COUPLING.md §4`);
+  process.exit(3);
+}
 
 // --- Read input ----------------------------------------------------------
 let text;

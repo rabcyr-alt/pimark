@@ -13,35 +13,29 @@ export rather than reimplementing it.
 
 ## What it reuses
 
-| Piece | Source | Surface |
-| ----- | ------ | ------- |
-| Renderer (tables, fences, quotes, wrapping, links) | `@earendil-works/pi-tui` → `Markdown` | **public export** |
-| Markdown color theme (`getMarkdownTheme`) + syntax highlighting | `@earendil-works/pi-coding-agent` → `dist/modes/interactive/theme/theme.js` | **internal path** |
+| Piece | Source | How mdcat uses it |
+| ----- | ------ | ----------------- |
+| Renderer (tables, fences, quotes, wrapping, links) | `@earendil-works/pi-tui` → `Markdown` | **runtime import** (public export) |
+| Markdown color theme (`getMarkdownTheme`) + syntax highlighting | extracted from `pi-coding-agent` 0.83.0 into `theme.mjs` / `highlight.mjs` | **local snapshot** (no runtime dep on pi-coding-agent) |
 
-Because `getMarkdownTheme()` and the highlighter are already wired together
-inside pi-coding-agent's theme module, importing that one module gives
-byte-identical colors *and* code highlighting for free.
+The theme + highlight code was copied verbatim from pi-coding-agent 0.83.0
+(minus typebox schema validation and global state — pure overhead for a
+viewer). This gives byte-identical colors and code highlighting without
+importing `pi-coding-agent` at runtime.
 
-## The prototype coupling (and how to remove it)
+Runtime deps: `@earendil-works/pi-tui` (public), `highlight.js`, `chalk`.
+`typebox` is gone. Startup dropped from ~1.6s to ~0.8s.
 
-`pi-coding-agent`'s `package.json` `exports` field only exposes `.` and
-`./rpc-entry`, so `@earendil-works/pi-coding-agent/dist/...` subpath imports are
-blocked. `mdcat.mjs` works around this by resolving the installed package root
-from its main entry and importing the theme module via a `file://` URL.
+## Keeping it in sync with pi
 
-This is fine for a prototype but is reaching into internals. To make it a real
-standalone tool, drop the `pi-coding-agent` dependency by copying ~400 lines
-into this repo:
-
-- `dark.json` / `light.json` (color data)
-- the `Theme` class + loader (`fgAnsi`, `hexToRgb`, `hexTo256`,
-  `resolveVarRefs`, `resolveThemeColors`, `createTheme`) — ~120 lines
-- `getMarkdownTheme` — ~40 lines
-- `buildCliHighlightTheme` + `renderHighlightedHtml` + helpers — ~100 lines
-
-Then the only runtime deps are `@earendil-works/pi-tui` (public) and
-`highlight.js`. Alternatively, contribute a `pi md` subcommand upstream and skip
-a separate binary entirely.
+Because the theme/highlight code is a frozen snapshot, pi improvements to it
+don't arrive automatically. `COUPLING.md` documents the exact contract:
+which symbols mdcat depends on, what was dropped vs. the original, the
+theme-callback shape the renderer expects, and a step-by-step upgrade
+procedure (bump pi-tui; diff the local snapshots against pi-coding-agent
+source; re-apply the documented drops). A startup canary asserts the theme
+object has all 15 fields the renderer reads, turning drift into a fast loud
+error.
 
 ## Usage
 
@@ -61,7 +55,11 @@ Options:
 
 ## Known limitations
 
-- Reads from pi-coding-agent internals (see above) — a pi-tui bump that changes
-  `getMarkdownTheme` or the theme-callback shape will require a small fix.
+- The theme/highlight code is a frozen snapshot of pi-coding-agent 0.83.0.
+  Re-syncing it is manual but mechanical — see `COUPLING.md` §7 for the diff
+  procedure and the startup canary that catches drift.
+- highlight.js is loaded eagerly (~260ms of startup). Lazy-loading it only when
+  a fenced code block is rendered would speed up plain-text documents; not
+  done yet.
 - No remote fetching / image rendering (pi-tui supports kitty images, but this
   viewer doesn't wire them up beyond what `Markdown` already does).
