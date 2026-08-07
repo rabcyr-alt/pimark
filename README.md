@@ -3,14 +3,6 @@
 Render markdown in the terminal using **pi's exact renderer** — same `Markdown`
 component, same theme function, same syntax highlighter — not a reimplementation.
 
-## Why
-
-`glow` is fine but its output doesn't match what I like about how `pi` shows
-markdown. This prototype proves that pi's look can be reused directly for a
-standalone viewer, which is option 3 from the evaluation: **extract the viewer
-into its own app** by reusing `@earendil-works/pi-tui`'s public `Markdown`
-export rather than reimplementing it.
-
 ## What it reuses
 
 | Piece | Source | How pimark uses it |
