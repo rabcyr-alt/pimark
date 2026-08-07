@@ -37,21 +37,60 @@ source; re-apply the documented drops). A startup canary asserts the theme
 object has all 15 fields the renderer reads, turning drift into a fast loud
 error.
 
+## Install
+
+Requires Node.js >= 22.19.0.
+
+**npm** (recommended):
+
+```sh
+npm install -g pimark
+pimark README.md
+```
+
+**npx** (no install needed):
+
+```sh
+npx pimark README.md
+```
+
+**From GitHub** (no npm account required):
+
+```sh
+npm install -g github:rabcyr-alt/pimark
+pimark README.md
+```
+
 ## Usage
 
 ```sh
-npm install
-node pimark.mjs sample.md
-node pimark.mjs --theme light --pad 1 sample.md
-cat README.md | node pimark.mjs --no-pager
+pimark README.md                        # page through it (uses $PAGER)
+pimark --theme light --pad 1 README.md  # light theme, 1-char padding
+cat README.md | pimark --no-pager       # stdin, straight to stdout
+pimark sample.md                        # try the bundled sample
 ```
 
 Options:
 
-- `-t, --theme <dark|light>` — override auto-detection
-- `-w, --width <n>` — render width (default: terminal width)
+- `-t, --theme <dark|light>` — override auto-detection (default: auto-detect from terminal)
+- `-w, --width <n>` — render width in columns (default: terminal width)
 - `-p, --pad <n>` — left/right padding (default: 0; pi uses 1)
-- `--no-pager` — write to stdout instead of paging with `less`
+- `--no-pager` — write straight to stdout instead of paging
+- `-h, --help` — show help
+
+When paging, pimark honors `$PAGER` (split into command + args); if unset it
+uses `less -RFX` (raw ANSI, quit-if-one-screen, no-clear-on-exit).
+
+### Development
+
+To hack on pimark locally:
+
+```sh
+git clone https://github.com/rabcyr-alt/pimark.git
+cd pimark
+npm install
+node pimark.mjs sample.md
+```
 
 ## Known limitations
 
