@@ -1,4 +1,4 @@
-# mdcat (prototype)
+# pimark (prototype)
 
 Render markdown in the terminal using **pi's exact renderer** — same `Markdown`
 component, same theme function, same syntax highlighter — not a reimplementation.
@@ -13,7 +13,7 @@ export rather than reimplementing it.
 
 ## What it reuses
 
-| Piece | Source | How mdcat uses it |
+| Piece | Source | How pimark uses it |
 | ----- | ------ | ----------------- |
 | Renderer (tables, fences, quotes, wrapping, links) | `@earendil-works/pi-tui` → `Markdown` | **runtime import** (public export) |
 | Markdown color theme (`getMarkdownTheme`) + syntax highlighting | extracted from `pi-coding-agent` 0.83.0 into `theme.mjs` / `highlight.mjs` | **local snapshot** (no runtime dep on pi-coding-agent) |
@@ -30,7 +30,7 @@ Runtime deps: `@earendil-works/pi-tui` (public), `highlight.js`, `chalk`.
 
 Because the theme/highlight code is a frozen snapshot, pi improvements to it
 don't arrive automatically. `COUPLING.md` documents the exact contract:
-which symbols mdcat depends on, what was dropped vs. the original, the
+which symbols pimark depends on, what was dropped vs. the original, the
 theme-callback shape the renderer expects, and a step-by-step upgrade
 procedure (bump pi-tui; diff the local snapshots against pi-coding-agent
 source; re-apply the documented drops). A startup canary asserts the theme
@@ -41,9 +41,9 @@ error.
 
 ```sh
 npm install
-node mdcat.mjs sample.md
-node mdcat.mjs --theme light --pad 1 sample.md
-cat README.md | node mdcat.mjs --no-pager
+node pimark.mjs sample.md
+node pimark.mjs --theme light --pad 1 sample.md
+cat README.md | node pimark.mjs --no-pager
 ```
 
 Options:

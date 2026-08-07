@@ -1,7 +1,7 @@
-# mdcat ↔ pi coupling contract
+# pimark ↔ pi coupling contract
 
-This documents exactly how mdcat depends on pi, so that a future pi release
-can be compared against it point-by-point to decide whether mdcat needs
+This documents exactly how pimark depends on pi, so that a future pi release
+can be compared against it point-by-point to decide whether pimark needs
 updating (and how). It is the reference for the "is it safe to bump pi?" and
 "did pi's theme code change?" questions.
 
@@ -9,16 +9,16 @@ updating (and how). It is the reference for the "is it safe to bump pi?" and
 
 ## 1. Two layers, one runtime, one snapshot
 
-mdcat reuses pi in two ways with very different stability profiles.
+pimark reuses pi in two ways with very different stability profiles.
 
-| Layer | Source | How mdcat uses it | Stability |
+| Layer | Source | How pimark uses it | Stability |
 | ----- | ------ | ----------------- | --------- |
 | Renderer | `@earendil-works/pi-tui` → `Markdown` | **runtime import** (public named export) | Public API. Signature changes are real (detectable) breaking changes. |
 | Theme + syntax highlighting | `@earendil-works/pi-coding-agent`'s `dist/modes/interactive/theme/theme.js` + `dist/utils/syntax-highlight.js` + `dist/utils/html.js` | **local snapshot** copied into `theme.mjs` / `highlight.mjs` | Frozen copy. Must be re-synced manually when pi changes them. |
 
 The renderer is a normal dependency. The theme layer is a **snapshot**: the
 relevant pi source was copied verbatim (minus typebox validation and global
-state — see §3) so mdcat does **not** import `pi-coding-agent` at runtime at
+state — see §3) so pimark does **not** import `pi-coding-agent` at runtime at
 all. The trade-off is that pi improvements to that code don't arrive
 automatically; you diff and re-copy (§7).
 
@@ -45,13 +45,13 @@ class Markdown {
 }
 ```
 
-mdcat calls: `new Markdown(text, pad, 0, mdTheme)` then `.render(width)`.
+pimark calls: `new Markdown(text, pad, 0, mdTheme)` then `.render(width)`.
 `defaultTextStyle` and `options` are omitted (defaults: undefined/{}), so body
 text is unstyled and only inline tokens + block elements get theme callbacks.
 `render(width)` is a pure function of `text` and `width` — no TUI event loop —
 which is what makes a standalone viewer possible.
 
-mdcat also imports `getCapabilities` from pi-tui (public export) for truecolor
+pimark also imports `getCapabilities` from pi-tui (public export) for truecolor
 detection inside `createTheme`.
 
 ---
@@ -61,7 +61,7 @@ detection inside `createTheme`.
 These local files are verbatim excerpts of pi-coding-agent 0.83.0 source. They
 are NOT a runtime dependency on `pi-coding-agent`.
 
-| mdcat file | Copied from (pi-coding-agent 0.83.0) | What it contains |
+| pimark file | Copied from (pi-coding-agent 0.83.0) | What it contains |
 | ---------- | ------------------------------------ | ---------------- |
 | `theme.mjs` | `dist/modes/interactive/theme/theme.js` | color utilities (`hexToRgb`, `rgbTo256`, `hexTo256`, `fgAnsi`, `bgAnsi`, `ansi256ToHex`), var resolution (`resolveVarRefs`, `resolveThemeColors`, `withThemeColorFallbacks`), `Theme` class, `createTheme`, `buildCliHighlightTheme`, `getMarkdownTheme`, `getDefaultTheme` + `detectTerminalBackgroundFromEnv` |
 | `highlight.mjs` | `dist/utils/syntax-highlight.js` + `decodeHtmlEntityAt` from `dist/utils/html.js` | `highlight`, `supportsLanguage`, `renderHighlightedHtml` + scope/formatter helpers + HTML-entity decoding |
@@ -73,7 +73,7 @@ and global state):
 
 - **typebox schema validation** (`ThemeJsonSchema`, `validateThemeJson`,
   `parseThemeJson`'s error reporting). The bundled JSON files are known-good;
-  mdcat trusts them. ~90 lines + the entire `typebox`/`typebox/compile`
+  pimark trusts them. ~90 lines + the entire `typebox`/`typebox/compile`
   dependency gone.
 - **global theme Proxy + watcher** (`theme` Proxy, `initTheme`, `setTheme`,
   `setThemeInstance`, `globalThis` symbol, fs-watch). `getMarkdownTheme`
@@ -93,7 +93,7 @@ Everything the `Markdown` renderer touches is kept verbatim.
 
 `Markdown` calls exactly these fields on the `theme` object. `getMarkdownTheme`
 provides 15 of them; `codeBlockIndent` defaults to `"  "` via `??` in the
-renderer. This shape is not a declared TypeScript type mdcat can import — it is
+renderer. This shape is not a declared TypeScript type pimark can import — it is
 the de-facto contract between pi-tui and pi-coding-agent.
 
 | Field | Signature | Provided? | Notes |
@@ -115,19 +115,19 @@ the de-facto contract between pi-tui and pi-coding-agent.
 | `highlightCode` | `(code, lang?) => string[]` | ✓ | one string per line |
 | `codeBlockIndent` | `string` | ✗ | optional; renderer defaults to `"  "` |
 
-**How mdcat would break here:**
+**How pimark would break here:**
 - A new `this.theme.X` field the renderer starts reading but `getMarkdownTheme`
   doesn't provide → throws or mis-renders.
 - `getMarkdownTheme` dropping/renaming a field the renderer still reads → same.
 - Additive changes (new optional field, new `options` flag) are safe.
 
-The **canary** in `mdcat.mjs` (§7) checks the 15 required fields at startup.
+The **canary** in `pimark.mjs` (§7) checks the 15 required fields at startup.
 
 ---
 
 ## 5. Coupling inventory (the upgrade checklist)
 
-Every pi symbol/path mdcat depends on. On a pi upgrade, walk this table.
+Every pi symbol/path pimark depends on. On a pi upgrade, walk this table.
 
 ### Runtime dependencies (npm packages)
 
@@ -139,15 +139,15 @@ Every pi symbol/path mdcat depends on. On a pi upgrade, walk this table.
 | 4 | theme fields read by renderer (16, see §4) | pi-tui | Pub(de-facto) | `grep "this.theme\."` in markdown.js | throw or mis-render | re-run that grep, diff vs §4 |
 | 5 | `getCapabilities` export | pi-tui | Pub | `dist/index.js` → `dist/terminal-image.js` | truecolor detection breaks (caught → 256color) | grep `getCapabilities` in pi-tui entry |
 | 6 | `marked` (transitive via pi-tui) | (pi-tui dep) | — | pi-tui deps | parse behavior change | diff pi-tui `package.json` |
-| 7 | `highlight.js` (direct mdcat dep) | npm | — | `highlight.mjs` | syntax colors change/absent | — |
-| 8 | `chalk` (direct mdcat dep) | npm | — | `theme.mjs` | decorations vanish | — |
+| 7 | `highlight.js` (direct pimark dep) | npm | — | `highlight.mjs` | syntax colors change/absent | — |
+| 8 | `chalk` (direct pimark dep) | npm | — | `theme.mjs` | decorations vanish | — |
 
 ### Snapshot dependencies (local copies of pi-coding-agent source)
 
 For these, "upgrade" means: diff the local file against the current pi source
 and re-apply the documented drops (§3).
 
-| # | mdcat file | pi-coding-agent source path | What to diff | Detect drift |
+| # | pimark file | pi-coding-agent source path | What to diff | Detect drift |
 | - | ---------- | --------------------------- | ------------ | ------------ |
 | 9 | `theme.mjs` | `dist/modes/interactive/theme/theme.js` | color utils, `Theme`, `createTheme`, `buildCliHighlightTheme`, `getMarkdownTheme`, `getDefaultTheme`/`detectTerminalBackgroundFromEnv` | `diff` local vs pi source (see §7) |
 | 10 | `highlight.mjs` | `dist/utils/syntax-highlight.js` + `dist/utils/html.js` (`decodeHtmlEntityAt`) | `highlight`, `supportsLanguage`, `renderHighlightedHtml` + helpers | `diff` |
@@ -161,7 +161,7 @@ when re-syncing: ________
 
 ## 6. Load-time reality
 
-Measured on this machine, `node mdcat.mjs --no-pager sample.md`:
+Measured on this machine, `node pimark.mjs --no-pager sample.md`:
 
 **Before extraction (imported pi-coding-agent's theme module):**
 ```
@@ -200,7 +200,7 @@ snapshot of pi-coding-agent source (manual diff).
 ### A. Bump pi-tui (runtime dep)
 
 1. `npm install @earendil-works/pi-tui@latest`.
-2. Run the canary + eyeball: `node mdcat.mjs sample.md`.
+2. Run the canary + eyeball: `node pimark.mjs sample.md`.
 3. Walk §5 rows 1–6. Cheap automated checks:
    - `grep "this\.theme\." node_modules/@earendil-works/pi-tui/dist/components/markdown.js | sort -u` — diff against §4's 16 fields.
    - `grep -E "export.*(Markdown|getCapabilities)" node_modules/@earendil-works/pi-tui/dist/index.js`
@@ -217,7 +217,7 @@ snapshot of pi-coding-agent source (manual diff).
    diff $PI/dist/modes/interactive/theme/dark.json theme-dark.json
    diff $PI/dist/modes/interactive/theme/light.json theme-light.json
    ```
-   (The `sed` strips reflect mdcat's deliberate drops — see §3. Expect the
+   (The `sed` strips reflect pimark's deliberate drops — see §3. Expect the
    diffs to show: no typebox, no global Proxy, `getMarkdownTheme(theme)`
    takes a parameter. Those are intentional.)
 2. If pi changed color utilities, `Theme`, `createTheme`, `buildCliHighlightTheme`,
@@ -227,9 +227,9 @@ snapshot of pi-coding-agent source (manual diff).
    `theme-dark.json`/`theme-light.json` AND check §4 still matches.
 4. Update the version record in §5 ("taken from 0.83.0").
 
-### C. Canary (already in mdcat.mjs)
+### C. Canary (already in pimark.mjs)
 
-At startup, after `getMarkdownTheme(theme)`, mdcat asserts the returned object
+At startup, after `getMarkdownTheme(theme)`, pimark asserts the returned object
 has all 15 required callbacks:
 ```js
 const REQUIRED = ["heading","link","linkUrl","code","codeBlock","codeBlockBorder",
@@ -237,7 +237,7 @@ const REQUIRED = ["heading","link","linkUrl","code","codeBlock","codeBlockBorder
   "strikethrough","highlightCode"];
 const missing = REQUIRED.filter((k) => typeof mdTheme[k] !== "function");
 if (missing.length) {
-  console.error(`mdcat: theme missing fields: ${missing.join(", ")} — see COUPLING.md §4`);
+  console.error(`pimark: theme missing fields: ${missing.join(", ")} — see COUPLING.md §4`);
   process.exit(3);
 }
 ```

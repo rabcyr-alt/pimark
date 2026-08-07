@@ -4,7 +4,7 @@
 // Dropped vs. the original:
 //   - typebox schema validation (pure overhead for a viewer; the bundled
 //     theme-dark.json / theme-light.json are known-good)
-//   - the global theme Proxy + watcher machinery (mdcat passes the Theme
+//   - the global theme Proxy + watcher machinery (pimark passes the Theme
 //     instance explicitly to getMarkdownTheme instead)
 //   - thinking-border / bash-mode color accessors (unused by the renderer)
 //
@@ -20,7 +20,7 @@ import { dirname, join } from "node:path";
 import { getCapabilities } from "@earendil-works/pi-tui";
 import chalk from "chalk";
 
-// highlight.js (~260ms to import) is loaded lazily. mdcat calls
+// highlight.js (~260ms to import) is loaded lazily. pimark calls
 // preloadHighlight() before render() ONLY when the document contains a
 // fenced code block, so documents with no code skip the cost entirely.
 // getMarkdownTheme() captures the loaded module in a closure; its

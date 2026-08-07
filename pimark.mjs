@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// mdcat — render markdown using pi's exact renderer
+// pimark — render markdown using pi's exact renderer
 //
 // Reuses:
 //   - `Markdown` from @earendil-works/pi-tui (public export) — the renderer
 //     that owns the structure pi uses: box-drawing tables, fenced-code
 //     borders, `│ ` blockquote borders, ANSI-aware wrapping, OSC 8 links.
 //   - local theme.mjs / highlight.mjs — extracted from pi-coding-agent's
-//     theme module so mdcat gets byte-identical colors + code highlighting
+//     theme module so pimark gets byte-identical colors + code highlighting
 //     WITHOUT importing pi-coding-agent (which dragged in typebox etc.).
 //     See COUPLING.md for the contract and upgrade procedure.
 
@@ -32,7 +32,7 @@ for (let i = 2; i < process.argv.length; i++) {
   else if ((a === "--pad" || a === "-p") && i + 1 < process.argv.length) opts.pad = parseInt(process.argv[++i], 10);
   else if (a === "--no-pager") opts.noPager = true;
   else if (a === "--help" || a === "-h") { printHelp(); process.exit(0); }
-  else if (a.startsWith("--")) { console.error(`mdcat: unknown option: ${a}`); process.exit(2); }
+  else if (a.startsWith("--")) { console.error(`pimark: unknown option: ${a}`); process.exit(2); }
   else files.push(a);
 }
 
@@ -56,7 +56,7 @@ const REQUIRED = [
 ];
 const missing = REQUIRED.filter((k) => typeof mdTheme[k] !== "function");
 if (missing.length) {
-  console.error(`mdcat: theme missing fields: ${missing.join(", ")} — see COUPLING.md §4`);
+  console.error(`pimark: theme missing fields: ${missing.join(", ")} — see COUPLING.md §4`);
   process.exit(3);
 }
 
@@ -68,7 +68,7 @@ function readMarkdownFile(filePath) {
     const reason = err.code === "ENOENT" ? "No such file or directory"
       : err.code === "EISDIR" ? "Is a directory"
       : err.message;
-    console.error(`mdcat: ${filePath}: ${reason}`);
+    console.error(`pimark: ${filePath}: ${reason}`);
     process.exit(1);
   }
 }
@@ -127,9 +127,9 @@ async function readStdin() {
 
 function printHelp() {
   process.stdout.write(
-    `mdcat — render markdown using pi's renderer\n\n` +
-      `Usage: mdcat [options] [file ...]\n` +
-      `       cat file.md | mdcat [options]\n\n` +
+    `pimark — render markdown using pi's renderer\n\n` +
+      `Usage: pimark [options] [file ...]\n` +
+      `       cat file.md | pimark [options]\n\n` +
       `Options:\n` +
       `  -t, --theme <name>   dark | light (default: auto-detect)\n` +
       `  -w, --width <n>      render width in columns (default: terminal width)\n` +

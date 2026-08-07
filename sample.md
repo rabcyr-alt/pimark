@@ -1,4 +1,4 @@
-# mdcat — pi renderer sample
+# pimark — pi renderer sample
 
 A short document to exercise the renderer's distinctive output.
 
@@ -23,7 +23,7 @@ export function greet(user: User): string {
 
 ## Tables
 
-| Feature        | glow | pi / mdcat |
+| Feature        | glow | pi / pimark |
 | -------------- | :--: | :--------: |
 | Box-drawn rows |  no  |    yes     |
 | ANSI wrapping  | yes  |    yes     |

@@ -1,7 +1,7 @@
 // Syntax highlighting — extracted verbatim from pi-coding-agent's
 // dist/utils/syntax-highlight.js (+ dist/utils/html.js decodeHtmlEntityAt).
 //
-// This is the only piece mdcat needs highlight.js for. Keeping it local means
+// This is the only piece pimark needs highlight.js for. Keeping it local means
 // we don't pull in pi-coding-agent's internal utils at all.
 //
 // Source: @earendil-works/pi-coding-agent 0.83.0

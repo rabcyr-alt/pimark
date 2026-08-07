@@ -1,8 +1,8 @@
-## What's in `/root/git/pi/mdcat/`
+## What's in `/root/git/pi/pimark/`
 
 | File | Purpose |
 |---|---|
-| `mdcat.mjs` | ~108 lines of glue — the whole viewer |
+| `pimark.mjs` | ~108 lines of glue — the whole viewer |
 | `package.json` | deps: `@earendil-works/pi-tui` + `@earendil-works/pi-coding-agent` |
 | `sample.md` | exercises tables, fenced code, blockquotes, lists, links |
 | `README.md` | documents the coupling + the hardening path |
@@ -20,10 +20,10 @@
 ## Usage
 
 ```sh
-cd /root/git/pi/mdcat && npm install
-node mdcat.mjs sample.md                       # paged through less (TTY)
-node mdcat.mjs --theme light --pad 1 sample.md # match pi's padding
-cat README.md | node mdcat.mjs --no-pager      # stdin, straight to stdout
+cd /root/git/pi/pimark && npm install
+node pimark.mjs sample.md                       # paged through less (TTY)
+node pimark.mjs --theme light --pad 1 sample.md # match pi's padding
+cat README.md | node pimark.mjs --no-pager      # stdin, straight to stdout
 ```
 
 Options: `-t/--theme`, `-w/--width`, `-p/--pad`, `--no-pager`, `-h`.

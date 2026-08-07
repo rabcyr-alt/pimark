@@ -1,17 +1,17 @@
 {
-  "name": "mdcat",
+  "name": "pimark",
   "version": "0.0.1",
   "private": true,
   "description": "Render markdown in the terminal using pi's exact renderer",
   "type": "module",
   "bin": {
-    "mdcat": "mdcat.mjs"
+    "pimark": "pimark.mjs"
   },
   "engines": {
     "node": ">=22.19.0"
   },
   "scripts": {
-    "start": "node mdcat.mjs"
+    "start": "node pimark.mjs"
   },
   "dependencies": {
     "@earendil-works/pi-tui": "^0.83.0",
