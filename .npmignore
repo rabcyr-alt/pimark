@@ -1,0 +1,4 @@
+# Exclude internal dev notes from the published package.
+# COUPLING.md is kept — it documents the pi upgrade contract for anyone
+# maintaining a fork or syncing the snapshot.
+PIMARK.md

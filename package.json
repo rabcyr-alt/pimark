@@ -1,7 +1,6 @@
 {
   "name": "pimark",
   "version": "0.0.1",
-  "private": true,
   "description": "Render markdown in the terminal using pi's exact renderer",
   "type": "module",
   "bin": {
@@ -12,6 +11,16 @@
   },
   "scripts": {
     "start": "node pimark.mjs"
+  },
+  "license": "MIT",
+  "author": "rabcyr-alt",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rabcyr-alt/pimark.git"
+  },
+  "homepage": "https://github.com/rabcyr-alt/pimark#readme",
+  "bugs": {
+    "url": "https://github.com/rabcyr-alt/pimark/issues"
   },
   "dependencies": {
     "@earendil-works/pi-tui": "^0.83.0",
